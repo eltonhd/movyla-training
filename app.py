@@ -5,6 +5,7 @@ from functools import wraps
 from datetime import date, timedelta
 from calendar import monthrange
 import sqlite3
+from esquema_portavel import colunas_tabela
 from insercoes_portaveis import inserir_com_id
 from decimal import Decimal, InvalidOperation
 from planos import criar_tabela_planos, listar_planos
@@ -4888,12 +4889,7 @@ def inicializar_tabelas_financeiras():
         """)
 
         # Migração segura: adiciona campos somente se ainda não existirem.
-        colunas = {
-            linha[1]
-            for linha in conn.execute(
-                "PRAGMA table_info(assinaturas_personais)"
-            )
-        }
+        colunas = colunas_tabela(conn, "assinaturas_personais")
         novos_campos = {
             "tipo_assinatura": "TEXT NOT NULL DEFAULT 'paga'",
             "periodo_quantidade": "INTEGER",
