@@ -1,5 +1,6 @@
 """Registro de cobranças MOVYLA; nenhuma cobrança real é efetuada aqui."""
 import sqlite3
+from insercoes_portaveis import inserir_com_id
 from datetime import datetime, timezone
 
 
@@ -41,7 +42,7 @@ def registrar_cobranca(conn, assinatura_id, plano_id, referencia):
     if not referencia or len(referencia) > 120:
         raise ValueError("Referência inválida.")
     try:
-        cursor = conn.execute("""
+        cobranca_id = inserir_com_id(conn.cursor(), """
             INSERT INTO cobrancas_assinatura
                 (assinatura_id, plano_id, referencia, valor_centavos,
                  periodo_meses, criada_em)
@@ -50,7 +51,7 @@ def registrar_cobranca(conn, assinatura_id, plano_id, referencia):
               datetime.now(timezone.utc).isoformat()))
     except sqlite3.IntegrityError as exc:
         raise ValueError("Referência já utilizada.") from exc
-    return cursor.lastrowid
+    return cobranca_id
 
 
 def criar_tabela_cupons(conn):
