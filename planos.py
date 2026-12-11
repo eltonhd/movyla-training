@@ -28,9 +28,10 @@ def criar_tabela_planos(conexao):
     for plano in PLANOS_INICIAIS:
         centavos = int(plano["preco"] * 100)
         conexao.execute("""
-            INSERT OR IGNORE INTO planos_assinatura
+            INSERT INTO planos_assinatura
                 (codigo, nome, periodo_meses, preco_centavos, ativo)
             VALUES (?, ?, ?, ?, 1)
+            ON CONFLICT (codigo) DO NOTHING
         """, (plano["codigo"], plano["nome"], plano["meses"], centavos))
 
 
