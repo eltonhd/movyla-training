@@ -316,5 +316,33 @@ class PostgreSQLIntegrationTests(unittest.TestCase):
             conn.rollback()
 
 
+    def test_paridade_colunas_esquema_original(self):
+        import sqlite3
+        from esquema_portavel import colunas_tabela
+        url = os.environ["TEST_POSTGRES_URL"]
+        parsed = urlparse(url)
+        self.assertIn(parsed.hostname, ("localhost", "127.0.0.1"))
+        self.assertEqual((parsed.path, parsed.username), ("/movyla_ci", "movyla_ci"))
+        original = sqlite3.connect(":memory:")
+        try:
+            original.executescript((ROOT / "estrutura_movyla.sql").read_text(encoding="utf-8"))
+            tabelas = [row[0] for row in original.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' "
+                "AND name NOT LIKE 'sqlite_%'")]
+            self.assertGreaterEqual(len(tabelas), 11)
+            with conectar_postgresql(url) as conn:
+                conn.autocommit = True
+                for path in sorted(MIGRATIONS.glob("*.sql")):
+                    with conn.cursor() as cur:
+                        cur.execute(path.read_text(encoding="utf-8"))
+                conn.autocommit = False
+                for tabela in tabelas:
+                    with self.subTest(tabela=tabela):
+                        faltantes = colunas_tabela(original, tabela) - colunas_tabela(conn, tabela)
+                        self.assertFalse(faltantes, f"Colunas ausentes em {tabela}: {faltantes}")
+        finally:
+            original.close()
+
+
 if __name__ == "__main__":
     unittest.main()
