@@ -1,5 +1,6 @@
 """Registro de cobranças MOVYLA; nenhuma cobrança real é efetuada aqui."""
 import sqlite3
+from esquema_portavel import colunas_tabela
 from insercoes_portaveis import inserir_com_id
 from datetime import datetime, timezone
 
@@ -68,16 +69,14 @@ def criar_tabela_cupons(conn):
             cobranca_id INTEGER UNIQUE
         )
     """)
-    colunas = {col[1] for col in conn.execute("PRAGMA table_info(cupons_assinatura)")}
+    colunas = colunas_tabela(conn, "cupons_assinatura")
     if "administrador_id" not in colunas:
         conn.execute("ALTER TABLE cupons_assinatura ADD COLUMN administrador_id INTEGER")
 
 
 def preparar_descontos_cobrancas(conn):
     """Migração aditiva: preserva o valor original e o total após desconto."""
-    colunas = {item[1] for item in conn.execute(
-        "PRAGMA table_info(cobrancas_assinatura)"
-    )}
+    colunas = colunas_tabela(conn, "cobrancas_assinatura")
     if "valor_original_centavos" not in colunas:
         conn.execute(
             "ALTER TABLE cobrancas_assinatura ADD COLUMN valor_original_centavos INTEGER"
