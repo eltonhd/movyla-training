@@ -454,7 +454,7 @@ def inicio():
                 a.proximo_vencimento,
                 COALESCE(a.tipo_assinatura, 'paga') AS tipo_assinatura,
                 CASE
-                    WHEN date(a.proximo_vencimento) < date('now', 'localtime')
+                    WHEN date(a.proximo_vencimento) < date(?)
                     THEN 'vencida'
                     ELSE 'vence_amanha'
                 END AS status
@@ -466,11 +466,11 @@ def inicio():
               AND COALESCE(a.isento, 0) = 0
               AND COALESCE(a.tipo_assinatura, 'paga') IN ('paga', 'teste')
               AND (
-                  date(a.proximo_vencimento) < date('now', 'localtime')
-                  OR date(a.proximo_vencimento) = date('now', 'localtime', '+1 day')
+                  date(a.proximo_vencimento) < date(?)
+                  OR date(a.proximo_vencimento) = date(?)
               )
             ORDER BY a.proximo_vencimento ASC
-        """, (session["usuario_id"],))
+        """, (date.today().isoformat(), session["usuario_id"], date.today().isoformat(), (date.today() + timedelta(days=1)).isoformat()))
 
         alertas_financeiros = [
             dict(linha) for linha in cursor.fetchall()
