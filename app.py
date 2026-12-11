@@ -5,6 +5,7 @@ from functools import wraps
 from datetime import date, timedelta
 from calendar import monthrange
 import sqlite3
+from insercoes_portaveis import inserir_com_id
 from decimal import Decimal, InvalidOperation
 from planos import criar_tabela_planos, listar_planos
 from cobrancas import criar_tabela_cobrancas, criar_tabela_cupons, preparar_descontos_cobrancas, registrar_cobranca
@@ -1603,7 +1604,7 @@ def atribuir_treino(aluno_id):
         # CRIAR ATRIBUIÇÃO
         # ====================================================
 
-        cursor.execute("""
+        treino_aluno_id = inserir_com_id(cursor, """
             INSERT INTO treino_alunos
             (
                 treino_id,
@@ -1616,8 +1617,6 @@ def atribuir_treino(aluno_id):
             aluno_id,
             dia_semana
         ))
-
-        treino_aluno_id = cursor.lastrowid
 
         # ====================================================
         # BUSCAR EXERCÍCIOS
@@ -2440,7 +2439,7 @@ def novo_treino():
 
         responsavel_id = session["usuario_id"]
 
-        cursor.execute("""
+        treino_id = inserir_com_id(cursor, """
             INSERT INTO treinos
             (
                 nome,
@@ -2453,8 +2452,6 @@ def novo_treino():
             descricao,
             responsavel_id
         ))
-
-        treino_id = cursor.lastrowid
 
         conn.commit()
         conn.close()
@@ -2704,7 +2701,7 @@ def editar_treino(treino_id):
             # ADICIONAR EXERCÍCIO AO TREINO
             # ================================================
 
-            cursor.execute("""
+            treino_exercicio_id = inserir_com_id(cursor, """
                 INSERT INTO treino_exercicios
                 (
                     treino_id,
@@ -2721,8 +2718,6 @@ def editar_treino(treino_id):
                 "automatica",
                 2.5
             ))
-
-            treino_exercicio_id = cursor.lastrowid
 
             # ================================================
             # CRIAR PRESCRIÇÃO BASE INICIAL
@@ -3765,7 +3760,7 @@ def finalizar_treino(
     # CRIAR SESSÃO
     # ========================================================
 
-    cursor.execute("""
+    sessao_id = inserir_com_id(cursor, """
         INSERT INTO sessoes
         (
             treino_id,
@@ -3778,8 +3773,6 @@ def finalizar_treino(
         date.today().isoformat(),
         aluno_id
     ))
-
-    sessao_id = cursor.lastrowid
 
     # ========================================================
     # BUSCAR EXERCÍCIOS
