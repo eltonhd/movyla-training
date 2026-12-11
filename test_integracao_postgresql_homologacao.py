@@ -292,5 +292,29 @@ class PostgreSQLIntegrationTests(unittest.TestCase):
                     cur.fetchone()["senha"], "senha_nova_segura"))
 
 
+    def test_adaptadores_portaveis_em_postgresql(self):
+        from esquema_portavel import colunas_tabela
+        from insercoes_portaveis import inserir_com_id
+        url = os.environ["TEST_POSTGRES_URL"]
+        parsed = urlparse(url)
+        self.assertIn(parsed.hostname, ("localhost", "127.0.0.1"))
+        self.assertEqual((parsed.path, parsed.username), ("/movyla_ci", "movyla_ci"))
+        with conectar_postgresql(url) as conn:
+            conn.autocommit = True
+            for path in sorted(MIGRATIONS.glob("*.sql")):
+                with conn.cursor() as cur:
+                    cur.execute(path.read_text(encoding="utf-8"))
+            conn.autocommit = False
+            self.assertIn("administrador_id", colunas_tabela(conn, "cupons_assinatura"))
+            self.assertIn("desconto_centavos", colunas_tabela(conn, "cobrancas_assinatura"))
+            with conn.cursor() as cur:
+                identificador = inserir_com_id(cur,
+                    "INSERT INTO usuarios (nome, usuario, senha, tipo) VALUES (?, ?, ?, ?)",
+                    ("Adaptador CI", "adaptador_ci", "hash", "personal"))
+                cur.execute("SELECT usuario FROM usuarios WHERE id = %s", (identificador,))
+                self.assertEqual(cur.fetchone()[0], "adaptador_ci")
+            conn.rollback()
+
+
 if __name__ == "__main__":
     unittest.main()
