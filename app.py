@@ -5,6 +5,7 @@ from functools import wraps
 from datetime import date, timedelta
 from calendar import monthrange
 import sqlite3
+from conexao_movyla import conectar_movyla
 from esquema_portavel import colunas_tabela
 from insercoes_portaveis import inserir_com_id
 from decimal import Decimal, InvalidOperation
@@ -58,13 +59,7 @@ os.makedirs(
 # ============================================================
 
 def conectar():
-
-    caminho_banco = os.environ.get("DATABASE_PATH", "meutreino.db")
-
-    conn = sqlite3.connect(caminho_banco)
-    conn.row_factory = sqlite3.Row
-
-    return conn
+    return conectar_movyla()
 
 
 # ============================================================
