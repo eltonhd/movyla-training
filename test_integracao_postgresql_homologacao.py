@@ -344,5 +344,28 @@ class PostgreSQLIntegrationTests(unittest.TestCase):
             original.close()
 
 
+    def test_adaptador_consultas_e_transacoes(self):
+        from adaptador_postgresql import conectar_adaptador_teste
+        url = os.environ["TEST_POSTGRES_URL"]
+        parsed = urlparse(url)
+        self.assertIn(parsed.hostname, ("localhost", "127.0.0.1"))
+        self.assertEqual((parsed.path, parsed.username), ("/movyla_ci", "movyla_ci"))
+        conn = conectar_adaptador_teste(url)
+        try:
+            conn.execute("CREATE TEMP TABLE teste_adaptador (nome TEXT)")
+            conn.execute("INSERT INTO teste_adaptador VALUES (?)", ("MOVYLA",))
+            conn.commit()
+            with conn.cursor() as cur:
+                cur.execute("SELECT nome FROM teste_adaptador WHERE nome LIKE 'MOV%' AND nome = ?", ("MOVYLA",))
+                self.assertEqual(dict(cur.fetchone()), {"nome": "MOVYLA"})
+            conn.execute("DELETE FROM teste_adaptador")
+            conn.rollback()
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM teste_adaptador").fetchone()[0], 1)
+            with self.assertRaises(ValueError):
+                conn.execute("BEGIN IMMEDIATE")
+        finally:
+            conn.close()
+
+
 if __name__ == "__main__":
     unittest.main()
